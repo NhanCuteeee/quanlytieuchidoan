@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Quản lý tiêu chí Đoàn – Trường Cao đẳng Tiền Giang</title>
+<meta name="claude:search" content="Ứng dụng web quản lý tiêu chí công tác của Đoàn TNCS Hồ Chí Minh Trường Cao đẳng Tiền Giang. Đăng nhập quản trị hoặc báo cáo. Tiêu chí xếp theo nhóm, mỗi tiêu chí có ban phụ trách, nội dung báo cáo và link bài viết (Facebook). Có lọc, tìm kiếm và xuất CSV.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f6fb;--card:#fff;--ink:#12223a;--mute:#5b6b82;--line:#dbe3ee;--blue:#0a4f9e;--blue2:#e6effa;--gold:#f2b705;--ok:#1b8a4b;--bad:#c23b2e;--okbg:#e3f4ea;--badbg:#fbe5e2;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1523;--card:#152238;--ink:#e8eef8;--mute:#9db0cb;--line:#2a3b58;--blue:#6aa8f5;--blue2:#1b2f4d;--gold:#f2c230;--ok:#58c88a;--bad:#f0877c;--okbg:#14352550;--badbg:#40191680;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1523;--card:#152238;--ink:#e8eef8;--mute:#9db0cb;--line:#2a3b58;--blue:#6aa8f5;--blue2:#1b2f4d;--gold:#f2c230;--ok:#58c88a;--bad:#f0877c;--okbg:#14352550;--badbg:#40191680;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--blue);color:#fff;padding:18px 20px;border-bottom:4px solid var(--gold)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) header{background:#0c2f5c}}
+:root[data-theme="dark"] header{background:#0c2f5c}
+.wrap{max-width:1100px;margin:0 auto}
+header .wrap{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:700;line-height:1.3}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+.who{font-size:13px}
+main{padding:20px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.ring{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--blue) calc(var(--p)*1%),var(--blue2) 0)}
+.ring div{width:104px;height:104px;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center;font-size:12px;color:var(--mute);line-height:1.2}
+.ring b{display:block;font-size:28px;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{border-left:3px solid var(--gold);padding:2px 10px}
+.stat b{font-size:24px;display:block}.stat span{font-size:12.5px;color:var(--mute)}
+.tools{margin:22px 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input,.tools select,dialog input,dialog select,dialog textarea,.lg input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-width:0}
+.tools input[type=search]{flex:1;min-width:180px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+:root[data-theme="dark"] button.pri{color:#0d1523}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.pri{color:#0d1523}}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.gsec{margin-top:28px}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;border-left:6px solid var(--gold);padding:2px 0 2px 14px;margin-bottom:12px}
+.gh h2{margin:0;font-size:23px;line-height:1.25;color:var(--blue);font-weight:700}
+.gh span{font-size:13px;color:var(--mute)}
+.subs{margin-left:20px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:grid;gap:6px}
+.it h3{margin:0;font-size:15.5px;line-height:1.4}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.own{font-size:13.5px}.own b{color:var(--blue)}
+.meta{font-size:12.5px;color:var(--mute)}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.ok{color:var(--ok);background:var(--okbg)}.bad{color:var(--bad);background:var(--badbg)}
+.rep{background:var(--blue2);border-radius:8px;padding:8px 12px;font-size:13.5px;display:grid;gap:3px}
+.rep a{color:var(--blue);word-break:break-all}
+.act{display:flex;gap:6px;flex-wrap:wrap}.act button{padding:4px 12px;font-size:13px}
+.empty{padding:26px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:10px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(560px,94vw);padding:20px}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 12px;font-size:17px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}.f label{display:grid;gap:3px;font-size:13px;color:var(--mute)}.f .w{grid-column:1/-1}
+.f input,.f select,.f textarea{width:100%}
+.row{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.gr{display:flex;gap:8px;align-items:center;margin-bottom:8px}.gr input{flex:1}
+.err{color:var(--bad);min-height:1em}
+#login{min-height:70vh;display:grid;place-items:center;padding:20px}#login[hidden]{display:none}
+.lg{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:24px;width:min(380px,100%)}
+.lg h2{margin:0 0 4px;font-size:18px}.lg label{display:grid;gap:3px;font-size:13px;color:var(--mute);margin-top:10px}
+.lg button{width:100%;margin-top:8px}
+body:not(.admin) .adm{display:none!important}
+.foot{text-align:center;color:var(--mute);font-size:12.5px;padding:10px 20px 28px}
+@media (max-width:700px){.hero{grid-template-columns:1fr;justify-items:center}.stats{grid-template-columns:repeat(2,1fr);width:100%}.subs{margin-left:0}.f{grid-template-columns:1fr}.gh h2{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div><h1>Quản lý tiêu chí công tác Đoàn</h1><p>Đoàn TNCS Hồ Chí Minh – Trường Cao đẳng Tiền Giang</p></div>
+ <div style="display:flex;gap:8px;align-items:center"><span class="who" id="who" hidden></span><button id="out" hidden>Đăng xuất</button><button id="theme" aria-label="Đổi giao diện sáng/tối">Sáng/Tối</button></div>
+</div></header>
+<section id="login"><form class="lg" id="lf"><h2>Đăng nhập</h2><p class="meta">Dùng tài khoản do Ban Thường vụ Đoàn trường cấp.</p><label>Tên đăng nhập<input id="lu" autocomplete="username" required></label><label>Mật khẩu<input id="lp" type="password" autocomplete="current-password" required></label><p id="lerr" class="meta err"></p><button class="pri" type="submit">Đăng nhập</button></form></section>
+<main class="wrap" id="app" hidden>
+ <section class="hero" aria-label="Tổng quan">
+  <div class="ring" id="ring"><div><span><b id="pct">0%</b>đã báo cáo</span></div></div>
+  <div class="stats" id="stats"></div>
+ </section>
+ <div class="tools">
+  <input type="search" id="q" placeholder="Tìm tiêu chí, ban phụ trách…" aria-label="Tìm kiếm">
+  <select id="fg" aria-label="Lọc theo nhóm"></select>
+  <select id="fs" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="done">Đã báo cáo</option><option value="todo">Chưa báo cáo</option></select>
+  <button id="csv">Xuất CSV</button>
+  <button class="adm" id="mg">Quản lý nhóm</button>
+  <button class="pri adm" id="add">Thêm tiêu chí</button>
+ </div>
+ <p id="msg" class="meta err" style="margin:8px 0" role="alert"></p>
+ <div id="list"></div>
+</main>
+<p class="foot">Báo cáo được lưu trên máy chủ và dùng chung cho mọi tài khoản. Trang tự cập nhật sau mỗi 30 giây.</p>
+
+<dialog id="dlg"><h2 id="dt">Thêm tiêu chí</h2>
+ <div class="f">
+  <label class="w">Tên tiêu chí<input id="n" maxlength="160"></label>
+  <label>Nhóm tiêu chí<select id="g"></select></label>
+  <label>Ban phụ trách<input id="o" maxlength="80" placeholder="VD: Ban Phong trào"></label>
+  <label class="w">Hạn báo cáo<input id="d" type="date"></label>
+  <label class="w">Mô tả, yêu cầu<textarea id="note" rows="2" maxlength="300"></textarea></label>
+ </div>
+ <p id="err" class="meta err"></p>
+ <div class="row"><button id="cancel">Hủy</button><button class="pri" id="save">Lưu tiêu chí</button></div>
+</dialog>
+<dialog id="repd"><h2>Báo cáo tiêu chí</h2><p id="rt" style="margin:0;font-weight:600"></p><p class="meta" id="rinfo"></p>
+ <div class="f">
+  <label class="w">Nội dung báo cáo<textarea id="rn" rows="4" maxlength="1000" placeholder="Đã thực hiện những hoạt động nào, kết quả ra sao…"></textarea></label>
+  <label class="w">Link bài viết báo cáo<input id="rl" type="url" maxlength="500" placeholder="https://www.facebook.com/…"></label>
+ </div>
+ <p id="rerr" class="meta err"></p>
+ <div class="row"><button id="rcancel">Hủy</button><button class="pri" id="rsave">Gửi báo cáo</button></div>
+</dialog>
+<dialog id="gmd"><h2>Quản lý nhóm tiêu chí</h2><div id="gml"></div><div class="gr"><input id="gnew" maxlength="60" placeholder="Tên nhóm mới"><button id="gadd">Thêm nhóm</button></div><p id="gerr" class="meta err"></p><div class="row"><button class="pri" id="gmx">Xong</button></div></dialog>
+<dialog id="cf"><h2>Xóa tiêu chí?</h2><p id="cft"></p><div class="row"><button id="cno">Giữ lại</button><button class="pri" id="cyes">Xóa tiêu chí</button></div></dialog>
+<dialog id="csvd"><h2>Xuất dữ liệu CSV</h2><p class="meta">Sao chép nội dung dưới đây, dán vào Excel hoặc Google Sheets (chọn tách cột theo dấu phẩy).</p><textarea id="csvt" rows="9" style="width:100%" readonly></textarea><div class="row"><button id="csvx">Đóng</button><button class="pri" id="csvc">Sao chép</button></div></dialog>
+
+<script>
+let GROUPS=[],data=[],me=null,editing=null,delId=null,repId=null,timer=null;
+const SES="doan-tcd-s";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fdate=d=>d?d.split("-").reverse().join("/"):"";
+const isRep=x=>!!x.ra;
+const overdue=x=>x.d&&!isRep(x)&&x.d<new Date().toISOString().slice(0,10);
+const isAdmin=()=>me&&me.role==="admin";
+async function api(path,body){
+ const h={"Content-Type":"application/json"};if(me)h.Authorization="Bearer "+me.token;
+ let r;try{r=await fetch(path,{method:body?"POST":"GET",headers:h,body:body?JSON.stringify(body):undefined})}catch(e){throw new Error("Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.")}
+ let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401&&me){logout();$("lerr").textContent="Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.";throw new Error("Phiên đăng nhập đã hết hạn.")}
+ if(!r.ok)throw new Error(j.error||"Có lỗi từ máy chủ ("+r.status+").");
+ return j;
+}
+function apply(s){GROUPS=s.groups;data=s.items;fillGroups();render()}
+async function load(){try{apply(await api("/api/data"));$("msg").textContent=""}catch(e){if(me)$("msg").textContent=e.message}}
+async function act(b){try{apply(await api("/api/data",b));$("msg").textContent="";return""}catch(e){return e.message}}
+function fillGroups(){const v=$("fg").value,o=GROUPS.map(g=>`<option>${esc(g)}</option>`).join("");$("g").innerHTML=o;$("fg").innerHTML='<option value="">Tất cả nhóm</option>'+o;$("fg").value=GROUPS.includes(v)?v:""}
+
+const link=u=>u&&/^https?:\/\//i.test(u)?`<div>Link bài viết: <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.length>70?u.slice(0,67)+"…":u)}</a></div>`:"";
+const item=x=>{const r=isRep(x);return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${r?"ok":"bad"}">${r?"Đã báo cáo":"Chưa báo cáo"}</span></div>
+<div class="own">Ban phụ trách: <b>${x.o?esc(x.o):"Chưa phân công"}</b>${x.d?" | Hạn "+fdate(x.d):""}${overdue(x)?' <span class="badge bad">Quá hạn</span>':""}</div>
+${x.note?`<div class="meta">${esc(x.note)}</div>`:""}
+${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div></div>`:""}
+<div class="act"><button class="pri" data-a="rep" data-id="${x.id}">${r?"Sửa báo cáo":"Báo cáo"}</button><button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button><button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
+
+function render(){
+ const rep=data.filter(isRep).length,p=data.length?Math.round(rep/data.length*100):0;
+ $("pct").textContent=p+"%";$("ring").style.setProperty("--p",p);
+ $("stats").innerHTML=[[GROUPS.length,"Nhóm tiêu chí",""],[data.length,"Tổng số tiêu chí",""],[rep,"Đã báo cáo","var(--ok)"],[data.length-rep,"Chưa báo cáo","var(--bad)"]].map(s=>`<div class="stat"><b${s[2]?` style="color:${s[2]}"`:""}>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+ const q=$("q").value.trim().toLowerCase(),fg=$("fg").value,fs=$("fs").value,flt=q||fg||fs;
+ const match=x=>(!fs||(fs==="done")===isRep(x))&&(!q||(x.n+" "+x.o+" "+x.note).toLowerCase().includes(q));
+ const html=GROUPS.filter(g=>!fg||g===fg).map(g=>{const all=data.filter(x=>x.g===g),l=all.filter(match);if(flt&&!l.length)return"";
+  return `<section class="gsec"><div class="gh"><h2>${esc(g)}</h2><span>${all.filter(isRep).length}/${all.length} tiêu chí đã báo cáo</span></div><div class="subs">${l.length?l.map(item).join(""):'<div class="empty">Nhóm này chưa có tiêu chí.</div>'}</div></section>`}).join("");
+ $("list").innerHTML=html||`<div class="empty">${GROUPS.length?"Không có tiêu chí nào khớp bộ lọc. Hãy đổi bộ lọc hoặc thêm tiêu chí mới.":"Chưa có nhóm tiêu chí. Quản trị viên hãy chọn Quản lý nhóm để tạo nhóm."}</div>`;
+}
+function openForm(x){
+ editing=x?x.id:null;$("dt").textContent=x?"Sửa tiêu chí":"Thêm tiêu chí";$("err").textContent="";
+ $("n").value=x?.n||"";$("g").value=x?.g||$("fg").value||GROUPS[0]||"";$("o").value=x?.o||"";$("d").value=x?.d||"";$("note").value=x?.note||"";
+ $("dlg").showModal();$("n").focus();
+}
+$("add").onclick=()=>openForm();
+$("cancel").onclick=()=>$("dlg").close();
+$("save").onclick=async()=>{
+ if(!isAdmin())return;
+ if(!GROUPS.length){$("err").textContent="Hãy tạo ít nhất một nhóm trước.";return}
+ const n=$("n").value.trim();
+ if(!n){$("err").textContent="Hãy nhập tên tiêu chí.";return}
+ $("save").disabled=true;
+ const m=await act({op:"saveItem",item:{id:editing||undefined,n,g:$("g").value,o:$("o").value.trim(),d:$("d").value,note:$("note").value.trim()}});
+ $("save").disabled=false;
+ if(m){$("err").textContent=m;return}$("dlg").close();
+};
+$("list").onclick=e=>{
+ const b=e.target.closest("button");if(!b||!me)return;const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
+ if(b.dataset.a==="rep")openRep(x);
+ if(b.dataset.a==="edit"&&isAdmin())openForm(x);
+ if(b.dataset.a==="del"&&isAdmin()){delId=id;$("cft").textContent="Tiêu chí “"+x.n+"” sẽ bị xóa khỏi danh sách.";$("cf").showModal()}
+};
+$("cno").onclick=()=>$("cf").close();
+$("cyes").onclick=async()=>{if(!isAdmin())return;const m=await act({op:"delItem",id:delId});$("cf").close();if(m)$("msg").textContent=m};
+function openRep(x){repId=x.id;$("rt").textContent=x.n;$("rinfo").textContent="Ban phụ trách: "+(x.o||"Chưa phân công");$("rn").value=x.rp||"";$("rl").value=x.rl||"";$("rerr").textContent="";$("repd").showModal();$("rn").focus()}
+$("rcancel").onclick=()=>$("repd").close();
+$("rsave").onclick=async()=>{
+ const c=$("rn").value.trim(),l=$("rl").value.trim();
+ if(!c){$("rerr").textContent="Hãy nhập nội dung báo cáo.";return}
+ if(l&&!/^https?:\/\/\S+$/i.test(l)){$("rerr").textContent="Link phải bắt đầu bằng http:// hoặc https://";return}
+ $("rsave").disabled=true;$("rerr").textContent="Đang lưu…";
+ const m=await act({op:"report",id:repId,rp:c,rl:l});
+ $("rsave").disabled=false;
+ if(m){$("rerr").textContent=m;return}$("repd").close();
+};
+function renderGm(){$("gml").innerHTML=GROUPS.map((g,i)=>`<div class="gr"><input data-i="${i}" value="${esc(g)}" maxlength="60" aria-label="Tên nhóm"><span class="meta">${data.filter(x=>x.g===g).length} tiêu chí</span><button data-del="${i}">Xóa</button></div>`).join("")}
+$("mg").onclick=()=>{$("gerr").textContent="";renderGm();$("gmd").showModal()};
+$("gmx").onclick=()=>$("gmd").close();
+$("gmd").addEventListener("close",()=>{fillGroups();render()});
+$("gml").onchange=async e=>{const i=e.target.dataset.i;if(i===undefined||!isAdmin())return;const old=GROUPS[i];if(e.target.value.trim()===old)return;const m=await act({op:"renameGroup",from:old,to:e.target.value});$("gerr").textContent=m;renderGm()};
+$("gml").onclick=async e=>{const b=e.target.closest("button[data-del]");if(!b||!isAdmin())return;const m=await act({op:"delGroup",name:GROUPS[b.dataset.del]});$("gerr").textContent=m;renderGm()};
+$("gadd").onclick=async()=>{if(!isAdmin())return;const v=$("gnew").value.trim();if(!v)return;const m=await act({op:"addGroup",name:v});$("gerr").textContent=m;if(!m)$("gnew").value="";renderGm()};
+["q","fg","fs"].forEach(i=>$(i).addEventListener("input",render));
+$("csv").onclick=()=>{
+ const rows=[["Nhóm tiêu chí","Tiêu chí","Ban phụ trách","Hạn","Trạng thái","Nội dung báo cáo","Link bài viết","Người báo cáo","Thời gian báo cáo"]];
+ GROUPS.forEach(g=>data.filter(x=>x.g===g).forEach(x=>rows.push([g,x.n,x.o,fdate(x.d),isRep(x)?"Đã báo cáo":"Chưa báo cáo",x.rp,x.rl,x.rb,x.ra?new Date(x.ra).toLocaleString("vi-VN"):""])));
+ $("csvt").value=rows.map(r=>r.map(c=>'"'+String(c??"").replace(/"/g,'""')+'"').join(",")).join("\n");$("csvd").showModal();$("csvt").select();
+};
+$("csvc").onclick=async()=>{try{await navigator.clipboard.writeText($("csvt").value);$("csvc").textContent="Đã sao chép"}catch(e){$("csvt").select();$("csvc").textContent="Nhấn Ctrl+C để sao chép"}};
+$("csvx").onclick=()=>{$("csvc").textContent="Sao chép";$("csvd").close()};
+$("theme").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"};
+function enter(s){
+ me={token:s.token,role:s.role,name:s.name};try{sessionStorage.setItem(SES,JSON.stringify(me))}catch(e){}
+ document.body.classList.toggle("admin",me.role==="admin");$("login").hidden=true;$("app").hidden=false;$("who").hidden=false;$("out").hidden=false;
+ $("who").textContent=me.name+" ("+(me.role==="admin"?"Quản trị":"Báo cáo")+")";$("msg").textContent="";
+ $("list").innerHTML='<div class="empty">Đang tải dữ liệu…</div>';load();
+ clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!document.querySelector("dialog[open]"))load()},30000);
+}
+function logout(){me=null;clearInterval(timer);try{sessionStorage.removeItem(SES)}catch(e){}document.body.classList.remove("admin");GROUPS=[];data=[];$("list").innerHTML="";$("login").hidden=false;$("app").hidden=true;$("who").hidden=true;$("out").hidden=true}
+$("lf").onsubmit=async e=>{e.preventDefault();$("lerr").textContent="";const b=e.target.querySelector("button");b.disabled=true;
+ try{const j=await api("/api/login",{u:$("lu").value.trim().toLowerCase(),p:$("lp").value});$("lp").value="";enter(j)}catch(x){$("lerr").textContent=x.message}
+ b.disabled=false};
+$("out").onclick=()=>{logout();$("lu").focus()};
+try{const s=JSON.parse(sessionStorage.getItem(SES));if(s&&s.token)enter(s)}catch(e){}
+</script>
+</body>
+</html>
