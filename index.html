@@ -120,6 +120,7 @@ body:not(.admin) .adm{display:none!important}
 <script>
 let GROUPS=[],data=[],me=null,editing=null,delId=null,repId=null,timer=null;
 const SES="doan-tcd-s";
+const openIds=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fdate=d=>d?d.split("-").reverse().join("/"):"";
@@ -140,11 +141,10 @@ async function act(b){try{apply(await api("/api/data",b));$("msg").textContent="
 function fillGroups(){const v=$("fg").value,o=GROUPS.map(g=>`<option>${esc(g)}</option>`).join("");$("g").innerHTML=o;$("fg").innerHTML='<option value="">Tất cả nhóm</option>'+o;$("fg").value=GROUPS.includes(v)?v:""}
 
 const link=u=>u&&/^https?:\/\//i.test(u)?`<div>Link bài viết: <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.length>70?u.slice(0,67)+"…":u)}</a></div>`:"";
-const item=x=>{const r=isRep(x);return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${r?"ok":"bad"}">${r?"Đã báo cáo":"Chưa báo cáo"}</span></div>
+const item=x=>{const r=isRep(x),op=openIds.has(x.id);return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${r?"ok":"bad"}">${r?"Đã báo cáo":"Chưa báo cáo"}</span></div>
 <div class="own">Ban phụ trách: <b>${x.o?esc(x.o):"Chưa phân công"}</b>${x.d?" | Hạn "+fdate(x.d):""}${overdue(x)?' <span class="badge bad">Quá hạn</span>':""}</div>
-${x.note?`<div class="meta">${esc(x.note)}</div>`:""}
-${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div></div>`:""}
-<div class="act"><button class="pri" data-a="rep" data-id="${x.id}">${r?"Sửa báo cáo":"Báo cáo"}</button><button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button><button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
+${op?`<div style="display:grid;gap:6px">${x.note?`<div class="meta">Mô tả: ${esc(x.note)}</div>`:""}${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div></div>`:'<div class="meta">Chưa có báo cáo cho tiêu chí này.</div>'}</div>`:""}
+<div class="act"><button data-a="tg" data-id="${x.id}" aria-expanded="${op}">${op?"Thu gọn":"Chi tiết"}</button><button class="pri" data-a="rep" data-id="${x.id}">${r?"Sửa báo cáo":"Báo cáo"}</button><button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button><button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
 
 function render(){
  const rep=data.filter(isRep).length,p=data.length?Math.round(rep/data.length*100):0;
@@ -175,6 +175,7 @@ $("save").onclick=async()=>{
 };
 $("list").onclick=e=>{
  const b=e.target.closest("button");if(!b||!me)return;const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
+ if(b.dataset.a==="tg"){openIds.has(id)?openIds.delete(id):openIds.add(id);render();return}
  if(b.dataset.a==="rep")openRep(x);
  if(b.dataset.a==="edit"&&isAdmin())openForm(x);
  if(b.dataset.a==="del"&&isAdmin()){delId=id;$("cft").textContent="Tiêu chí “"+x.n+"” sẽ bị xóa khỏi danh sách.";$("cf").showModal()}
