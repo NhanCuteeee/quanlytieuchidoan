@@ -46,7 +46,7 @@ module.exports = async (req, res) => {
     if (b.op === "report") {
       const it = await getItem(b.id);
       if (!it) return bad("Không tìm thấy tiêu chí.");
-      if (it.dy && u.role !== "admin") return res.status(403).json({ error: "Báo cáo đã được duyệt, không thể chỉnh sửa." });
+      if (it.dy) return res.status(403).json({ error: "Báo cáo đã được duyệt, không thể chỉnh sửa. Hãy bỏ duyệt trước." });
       const tsr = str(b.ts, 12), ts = Number(tsr), lim = it.max == null ? 1000 : it.max;
       if (tsr === "" || !isFinite(ts) || ts < 0 || ts > lim) return bad("Điểm tự chấm phải từ 0 đến " + lim + ".");
       const rp = str(b.rp, 1000), rl = str(b.rl, 500);
@@ -70,6 +70,7 @@ module.exports = async (req, res) => {
         if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return bad("Hạn báo cáo không hợp lệ.");
         let it = s.id ? await getItem(s.id) : null;
         if (s.id && !it) return bad("Không tìm thấy tiêu chí.");
+        if (it && it.dy) return bad("Tiêu chí đã được duyệt. Hãy bỏ duyệt trước khi sửa.");
         await putItem(Object.assign(it || { id: Date.now() }, { n, g: s.g, o: str(s.o, 80), d, max, note: str(s.note, 300) }));
       } else if (b.op === "review") {
         const it = await getItem(b.id);

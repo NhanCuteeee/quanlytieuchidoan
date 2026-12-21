@@ -165,12 +165,12 @@ const stat=x=>!x.ra?["bad","Chưa báo cáo"]:x.dy?["ok","Đã duyệt"]:x.yc?["
 const sv=v=>v==null||v===""?"—":v;
 const sum=(l,k)=>l.reduce((s,x)=>s+(Number(x[k])||0),0),r1=n=>Math.round(n*100)/100;
 const gsum=l=>`${l.filter(isRep).length}/${l.length} đã báo cáo | ${l.filter(x=>x.dy).length} đã duyệt | Tự chấm ${r1(sum(l,"ts"))}/${r1(sum(l,"max"))} | Đoàn cấp trên ${r1(sum(l,"dc"))}/${r1(sum(l,"max"))}`;
-const item=x=>{const r=isRep(x),op=openIds.has(x.id),[sc,sl]=stat(x),lock=x.dy&&!isAdmin();return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${sc}">${sl}</span></div>
+const item=x=>{const r=isRep(x),op=openIds.has(x.id),[sc,sl]=stat(x),lock=!!x.dy;return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${sc}">${sl}</span></div>
 <div class="own">Ban phụ trách: <b>${x.o?esc(x.o):"Chưa phân công"}</b>${x.d?" | Hạn "+fdate(x.d):""}${overdue(x)?' <span class="badge bad">Quá hạn</span>':""}</div>
 <div class="fl"><span class="fc">Điểm tối đa: <b>${sv(x.max)}</b></span><span class="fc">Tự chấm: <b>${sv(x.ts)}</b></span><span class="fc">Đoàn cấp trên: <b>${sv(x.dc)}</b></span></div>
 ${x.yc&&!x.dy?`<div class="rq"><b>Yêu cầu chỉnh sửa:</b> ${esc(x.yc)}</div>`:""}
 ${op?`<div style="display:grid;gap:6px">${x.note?`<div class="meta">Mô tả: ${esc(x.note)}</div>`:""}${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}${files(x)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div>${x.dy?`<div class="meta">Đã duyệt bởi ${esc(x.dy.by)}, ${new Date(x.dy.at).toLocaleString("vi-VN")}</div>`:""}</div>`:'<div class="meta">Chưa có báo cáo cho tiêu chí này.</div>'}</div>`:""}
-<div class="act"><button data-a="tg" data-id="${x.id}" aria-expanded="${op}">${op?"Thu gọn":"Chi tiết"}</button>${lock?'<span class="meta">Báo cáo đã được duyệt, không thể chỉnh sửa.</span>':`<button class="pri" data-a="rep" data-id="${x.id}">${!r?"Báo cáo":x.yc?"Chỉnh sửa báo cáo":"Sửa báo cáo"}</button>`}${r&&!x.dy?`<button class="adm" data-a="rv" data-id="${x.id}">Xét duyệt</button>`:""}${x.dy?`<button class="adm" data-a="un" data-id="${x.id}">Bỏ duyệt</button>`:""}<button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button><button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
+<div class="act"><button data-a="tg" data-id="${x.id}" aria-expanded="${op}">${op?"Thu gọn":"Chi tiết"}</button>${lock?'<span class="meta">Báo cáo đã được duyệt, không thể chỉnh sửa.</span>':`<button class="pri" data-a="rep" data-id="${x.id}">${!r?"Báo cáo":x.yc?"Chỉnh sửa báo cáo":"Sửa báo cáo"}</button>`}${r&&!x.dy?`<button class="adm" data-a="rv" data-id="${x.id}">Xét duyệt</button>`:""}${x.dy?`<button class="adm" data-a="un" data-id="${x.id}">Bỏ duyệt</button>`:""}${x.dy?"":`<button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button>`}<button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
 
 function render(){
  const rep=data.filter(isRep).length,p=data.length?Math.round(rep/data.length*100):0;
@@ -202,10 +202,10 @@ $("save").onclick=async()=>{
 $("list").onclick=async e=>{
  const b=e.target.closest("button");if(!b||!me)return;if(b.dataset.a==="file"){openFile(b.dataset.fid,b.dataset.fn);return}const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
  if(b.dataset.a==="tg"){openIds.has(id)?openIds.delete(id):openIds.add(id);render();return}
- if(b.dataset.a==="rep")openRep(x);
+ if(b.dataset.a==="rep"&&!x.dy)openRep(x);
  if(b.dataset.a==="rv"&&isAdmin())openRv(x);
  if(b.dataset.a==="un"&&isAdmin()){const m=await act({op:"review",id,action:"unapprove"});if(m)$("msg").textContent=m}
- if(b.dataset.a==="edit"&&isAdmin())openForm(x);
+ if(b.dataset.a==="edit"&&isAdmin()&&!x.dy)openForm(x);
  if(b.dataset.a==="del"&&isAdmin()){delId=id;$("cft").textContent="Tiêu chí “"+x.n+"” sẽ bị xóa khỏi danh sách.";$("cf").showModal()}
 };
 $("cno").onclick=()=>$("cf").close();
