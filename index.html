@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f3f6fb;--card:#fff;--ink:#12223a;--mute:#5b6b82;--line:#dbe3ee;--blue:#0a4f9e;--blue2:#e6effa;--gold:#f2b705;--ok:#1b8a4b;--bad:#c23b2e;--okbg:#e3f4ea;--badbg:#fbe5e2;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1523;--card:#152238;--ink:#e8eef8;--mute:#9db0cb;--line:#2a3b58;--blue:#6aa8f5;--blue2:#1b2f4d;--gold:#f2c230;--ok:#58c88a;--bad:#f0877c;--okbg:#14352550;--badbg:#40191680;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d1523;--card:#152238;--ink:#e8eef8;--mute:#9db0cb;--line:#2a3b58;--blue:#6aa8f5;--blue2:#1b2f4d;--gold:#f2c230;--ok:#58c88a;--bad:#f0877c;--okbg:#14352550;--badbg:#40191680;color-scheme:dark}
+--bg:#f3f6fb;--card:#fff;--ink:#12223a;--mute:#5b6b82;--line:#dbe3ee;--blue:#0a4f9e;--blue2:#e6effa;--gold:#f2b705;--ok:#1b8a4b;--bad:#c23b2e;--okbg:#e3f4ea;--badbg:#fbe5e2;--mid:#8a5a00;--midbg:#fdf1d6;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1523;--card:#152238;--ink:#e8eef8;--mute:#9db0cb;--line:#2a3b58;--blue:#6aa8f5;--blue2:#1b2f4d;--gold:#f2c230;--ok:#58c88a;--bad:#f0877c;--okbg:#14352550;--badbg:#40191680;--mid:#f0c14b;--midbg:#4a3a1080;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1523;--card:#152238;--ink:#e8eef8;--mute:#9db0cb;--line:#2a3b58;--blue:#6aa8f5;--blue2:#1b2f4d;--gold:#f2c230;--ok:#58c88a;--bad:#f0877c;--okbg:#14352550;--badbg:#40191680;--mid:#f0c14b;--midbg:#4a3a1080;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--blue);color:#fff;padding:18px 20px;border-bottom:4px solid var(--gold)}
@@ -52,6 +52,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .rep{background:var(--blue2);border-radius:8px;padding:8px 12px;font-size:13.5px;display:grid;gap:3px}
 .rep a{color:var(--blue);word-break:break-all}
 .act{display:flex;gap:6px;flex-wrap:wrap}.act button{padding:4px 12px;font-size:13px}
+.warn{color:var(--mid);background:var(--midbg)}.wait{color:var(--blue);background:var(--blue2)}
+.rq{background:var(--midbg);border-left:4px solid var(--mid);border-radius:6px;padding:8px 12px;font-size:13.5px}
+.fl{display:flex;gap:6px;flex-wrap:wrap}
+.fc{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink)}
+button.fc{cursor:pointer}
 .empty{padding:26px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:10px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(560px,94vw);padding:20px}
 dialog::backdrop{background:#0008}
@@ -84,7 +89,7 @@ body:not(.admin) .adm{display:none!important}
  <div class="tools">
   <input type="search" id="q" placeholder="Tìm tiêu chí, ban phụ trách…" aria-label="Tìm kiếm">
   <select id="fg" aria-label="Lọc theo nhóm"></select>
-  <select id="fs" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="done">Đã báo cáo</option><option value="todo">Chưa báo cáo</option></select>
+  <select id="fs" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="bad">Chưa báo cáo</option><option value="wait">Chờ duyệt</option><option value="warn">Cần chỉnh sửa</option><option value="ok">Đã duyệt</option></select>
   <button id="csv">Xuất CSV</button>
   <button class="adm" id="mg">Quản lý nhóm</button>
   <button class="pri adm" id="add">Thêm tiêu chí</button>
@@ -99,7 +104,8 @@ body:not(.admin) .adm{display:none!important}
   <label class="w">Tên tiêu chí<input id="n" maxlength="160"></label>
   <label>Nhóm tiêu chí<select id="g"></select></label>
   <label>Ban phụ trách<input id="o" maxlength="80" placeholder="VD: Ban Phong trào"></label>
-  <label class="w">Hạn báo cáo<input id="d" type="date"></label>
+  <label>Hạn báo cáo<input id="d" type="date"></label>
+  <label>Điểm tối đa<input id="mx" type="number" min="0" step="any"></label>
   <label class="w">Mô tả, yêu cầu<textarea id="note" rows="2" maxlength="300"></textarea></label>
  </div>
  <p id="err" class="meta err"></p>
@@ -109,15 +115,27 @@ body:not(.admin) .adm{display:none!important}
  <div class="f">
   <label class="w">Nội dung báo cáo<textarea id="rn" rows="4" maxlength="1000" placeholder="Đã thực hiện những hoạt động nào, kết quả ra sao…"></textarea></label>
   <label class="w">Link bài viết báo cáo<input id="rl" type="url" maxlength="500" placeholder="https://www.facebook.com/…"></label>
+  <label class="w">Điểm tự chấm (tối đa <span id="rmx"></span> điểm)<input id="rs" type="number" min="0" step="any"></label>
+  <label class="w">Tệp đính kèm (ảnh, PDF, Word, Excel…; tối đa 5 tệp, mỗi tệp 3 MB)<input id="rf" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label>
+  <div class="w fl" id="rfl"></div>
  </div>
  <p id="rerr" class="meta err"></p>
  <div class="row"><button id="rcancel">Hủy</button><button class="pri" id="rsave">Gửi báo cáo</button></div>
+</dialog>
+<dialog id="rvd"><h2>Xét duyệt báo cáo</h2><p id="vt" style="margin:0;font-weight:600"></p><p class="meta" id="vinfo"></p>
+ <div class="f">
+  <label class="w">Điểm của Đoàn cấp trên (tối đa <span id="vmx"></span> điểm)<input id="vs" type="number" min="0" step="any"></label>
+  <label class="w">Nội dung yêu cầu chỉnh sửa (chỉ cần nhập khi bấm Yêu cầu chỉnh sửa)<textarea id="vq" rows="3" maxlength="500"></textarea></label>
+ </div>
+ <p id="verr" class="meta err"></p>
+ <div class="row" style="flex-wrap:wrap"><button id="vcancel">Đóng</button><button id="vscore">Chỉ lưu điểm</button><button id="vrev">Yêu cầu chỉnh sửa</button><button class="pri" id="vok">Duyệt báo cáo</button></div>
 </dialog>
 <dialog id="gmd"><h2>Quản lý nhóm tiêu chí</h2><div id="gml"></div><div class="gr"><input id="gnew" maxlength="60" placeholder="Tên nhóm mới"><button id="gadd">Thêm nhóm</button></div><p id="gerr" class="meta err"></p><div class="row"><button class="pri" id="gmx">Xong</button></div></dialog>
 <dialog id="cf"><h2>Xóa tiêu chí?</h2><p id="cft"></p><div class="row"><button id="cno">Giữ lại</button><button class="pri" id="cyes">Xóa tiêu chí</button></div></dialog>
 <dialog id="csvd"><h2>Xuất dữ liệu CSV</h2><p class="meta">Sao chép nội dung dưới đây, dán vào Excel hoặc Google Sheets (chọn tách cột theo dấu phẩy).</p><textarea id="csvt" rows="9" style="width:100%" readonly></textarea><div class="row"><button id="csvx">Đóng</button><button class="pri" id="csvc">Sao chép</button></div></dialog>
 
 <script>
+let repFiles=[],upl=false;
 let GROUPS=[],data=[],me=null,editing=null,delId=null,repId=null,timer=null;
 const SES="doan-tcd-s";
 const openIds=new Set();
@@ -141,24 +159,32 @@ async function act(b){try{apply(await api("/api/data",b));$("msg").textContent="
 function fillGroups(){const v=$("fg").value,o=GROUPS.map(g=>`<option>${esc(g)}</option>`).join("");$("g").innerHTML=o;$("fg").innerHTML='<option value="">Tất cả nhóm</option>'+o;$("fg").value=GROUPS.includes(v)?v:""}
 
 const link=u=>u&&/^https?:\/\//i.test(u)?`<div>Link bài viết: <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.length>70?u.slice(0,67)+"…":u)}</a></div>`:"";
-const item=x=>{const r=isRep(x),op=openIds.has(x.id);return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${r?"ok":"bad"}">${r?"Đã báo cáo":"Chưa báo cáo"}</span></div>
+const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const files=x=>x.rf&&x.rf.length?`<div class="fl">${x.rf.map(f=>`<button class="fc" data-a="file" data-fid="${esc(f.id)}" data-fn="${esc(f.name)}">📎 ${esc(f.name)} (${fsz(f.size)})</button>`).join("")}</div>`:"";
+const stat=x=>!x.ra?["bad","Chưa báo cáo"]:x.dy?["ok","Đã duyệt"]:x.yc?["warn","Cần chỉnh sửa"]:["wait","Chờ duyệt"];
+const sv=v=>v==null||v===""?"—":v;
+const sum=(l,k)=>l.reduce((s,x)=>s+(Number(x[k])||0),0),r1=n=>Math.round(n*100)/100;
+const gsum=l=>`${l.filter(isRep).length}/${l.length} đã báo cáo | ${l.filter(x=>x.dy).length} đã duyệt | Tự chấm ${r1(sum(l,"ts"))}/${r1(sum(l,"max"))} | Đoàn cấp trên ${r1(sum(l,"dc"))}/${r1(sum(l,"max"))}`;
+const item=x=>{const r=isRep(x),op=openIds.has(x.id),[sc,sl]=stat(x),lock=x.dy&&!isAdmin();return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${sc}">${sl}</span></div>
 <div class="own">Ban phụ trách: <b>${x.o?esc(x.o):"Chưa phân công"}</b>${x.d?" | Hạn "+fdate(x.d):""}${overdue(x)?' <span class="badge bad">Quá hạn</span>':""}</div>
-${op?`<div style="display:grid;gap:6px">${x.note?`<div class="meta">Mô tả: ${esc(x.note)}</div>`:""}${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div></div>`:'<div class="meta">Chưa có báo cáo cho tiêu chí này.</div>'}</div>`:""}
-<div class="act"><button data-a="tg" data-id="${x.id}" aria-expanded="${op}">${op?"Thu gọn":"Chi tiết"}</button><button class="pri" data-a="rep" data-id="${x.id}">${r?"Sửa báo cáo":"Báo cáo"}</button><button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button><button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
+<div class="fl"><span class="fc">Điểm tối đa: <b>${sv(x.max)}</b></span><span class="fc">Tự chấm: <b>${sv(x.ts)}</b></span><span class="fc">Đoàn cấp trên: <b>${sv(x.dc)}</b></span></div>
+${x.yc&&!x.dy?`<div class="rq"><b>Yêu cầu chỉnh sửa:</b> ${esc(x.yc)}</div>`:""}
+${op?`<div style="display:grid;gap:6px">${x.note?`<div class="meta">Mô tả: ${esc(x.note)}</div>`:""}${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}${files(x)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div>${x.dy?`<div class="meta">Đã duyệt bởi ${esc(x.dy.by)}, ${new Date(x.dy.at).toLocaleString("vi-VN")}</div>`:""}</div>`:'<div class="meta">Chưa có báo cáo cho tiêu chí này.</div>'}</div>`:""}
+<div class="act"><button data-a="tg" data-id="${x.id}" aria-expanded="${op}">${op?"Thu gọn":"Chi tiết"}</button>${lock?'<span class="meta">Báo cáo đã được duyệt, không thể chỉnh sửa.</span>':`<button class="pri" data-a="rep" data-id="${x.id}">${!r?"Báo cáo":x.yc?"Chỉnh sửa báo cáo":"Sửa báo cáo"}</button>`}${r?`<button class="adm" data-a="rv" data-id="${x.id}">Xét duyệt</button>`:""}${x.dy?`<button class="adm" data-a="un" data-id="${x.id}">Bỏ duyệt</button>`:""}<button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button><button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
 
 function render(){
  const rep=data.filter(isRep).length,p=data.length?Math.round(rep/data.length*100):0;
  $("pct").textContent=p+"%";$("ring").style.setProperty("--p",p);
- $("stats").innerHTML=[[GROUPS.length,"Nhóm tiêu chí",""],[data.length,"Tổng số tiêu chí",""],[rep,"Đã báo cáo","var(--ok)"],[data.length-rep,"Chưa báo cáo","var(--bad)"]].map(s=>`<div class="stat"><b${s[2]?` style="color:${s[2]}"`:""}>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+ $("stats").innerHTML=[[data.length,"Tổng số tiêu chí",""],[data.filter(x=>x.dy).length,"Đã duyệt","var(--ok)"],[r1(sum(data,"ts"))+" / "+r1(sum(data,"max")),"Điểm tự chấm",""],[r1(sum(data,"dc"))+" / "+r1(sum(data,"max")),"Điểm Đoàn cấp trên",""]].map(s=>`<div class="stat"><b${s[2]?` style="color:${s[2]}"`:""}>${s[0]}</b><span>${s[1]}</span></div>`).join("");
  const q=$("q").value.trim().toLowerCase(),fg=$("fg").value,fs=$("fs").value,flt=q||fg||fs;
- const match=x=>(!fs||(fs==="done")===isRep(x))&&(!q||(x.n+" "+x.o+" "+x.note).toLowerCase().includes(q));
+ const match=x=>(!fs||stat(x)[0]===fs)&&(!q||(x.n+" "+x.o+" "+x.note).toLowerCase().includes(q));
  const html=GROUPS.filter(g=>!fg||g===fg).map(g=>{const all=data.filter(x=>x.g===g),l=all.filter(match);if(flt&&!l.length)return"";
-  return `<section class="gsec"><div class="gh"><h2>${esc(g)}</h2><span>${all.filter(isRep).length}/${all.length} tiêu chí đã báo cáo</span></div><div class="subs">${l.length?l.map(item).join(""):'<div class="empty">Nhóm này chưa có tiêu chí.</div>'}</div></section>`}).join("");
+  return `<section class="gsec"><div class="gh"><h2>${esc(g)}</h2><span>${gsum(all)}</span></div><div class="subs">${l.length?l.map(item).join(""):'<div class="empty">Nhóm này chưa có tiêu chí.</div>'}</div></section>`}).join("");
  $("list").innerHTML=html||`<div class="empty">${GROUPS.length?"Không có tiêu chí nào khớp bộ lọc. Hãy đổi bộ lọc hoặc thêm tiêu chí mới.":"Chưa có nhóm tiêu chí. Quản trị viên hãy chọn Quản lý nhóm để tạo nhóm."}</div>`;
 }
 function openForm(x){
  editing=x?x.id:null;$("dt").textContent=x?"Sửa tiêu chí":"Thêm tiêu chí";$("err").textContent="";
- $("n").value=x?.n||"";$("g").value=x?.g||$("fg").value||GROUPS[0]||"";$("o").value=x?.o||"";$("d").value=x?.d||"";$("note").value=x?.note||"";
+ $("n").value=x?.n||"";$("g").value=x?.g||$("fg").value||GROUPS[0]||"";$("o").value=x?.o||"";$("d").value=x?.d||"";$("mx").value=x?.max??"";$("note").value=x?.note||"";
  $("dlg").showModal();$("n").focus();
 }
 $("add").onclick=()=>openForm();
@@ -169,30 +195,79 @@ $("save").onclick=async()=>{
  const n=$("n").value.trim();
  if(!n){$("err").textContent="Hãy nhập tên tiêu chí.";return}
  $("save").disabled=true;
- const m=await act({op:"saveItem",item:{id:editing||undefined,n,g:$("g").value,o:$("o").value.trim(),d:$("d").value,note:$("note").value.trim()}});
+ const m=await act({op:"saveItem",item:{id:editing||undefined,max:$("mx").value,n,g:$("g").value,o:$("o").value.trim(),d:$("d").value,note:$("note").value.trim()}});
  $("save").disabled=false;
  if(m){$("err").textContent=m;return}$("dlg").close();
 };
-$("list").onclick=e=>{
- const b=e.target.closest("button");if(!b||!me)return;const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
+$("list").onclick=async e=>{
+ const b=e.target.closest("button");if(!b||!me)return;if(b.dataset.a==="file"){openFile(b.dataset.fid,b.dataset.fn);return}const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
  if(b.dataset.a==="tg"){openIds.has(id)?openIds.delete(id):openIds.add(id);render();return}
  if(b.dataset.a==="rep")openRep(x);
+ if(b.dataset.a==="rv"&&isAdmin())openRv(x);
+ if(b.dataset.a==="un"&&isAdmin()){const m=await act({op:"review",id,action:"unapprove"});if(m)$("msg").textContent=m}
  if(b.dataset.a==="edit"&&isAdmin())openForm(x);
  if(b.dataset.a==="del"&&isAdmin()){delId=id;$("cft").textContent="Tiêu chí “"+x.n+"” sẽ bị xóa khỏi danh sách.";$("cf").showModal()}
 };
 $("cno").onclick=()=>$("cf").close();
 $("cyes").onclick=async()=>{if(!isAdmin())return;const m=await act({op:"delItem",id:delId});$("cf").close();if(m)$("msg").textContent=m};
-function openRep(x){repId=x.id;$("rt").textContent=x.n;$("rinfo").textContent="Ban phụ trách: "+(x.o||"Chưa phân công");$("rn").value=x.rp||"";$("rl").value=x.rl||"";$("rerr").textContent="";$("repd").showModal();$("rn").focus()}
+const EXT=["jpg","jpeg","png","webp","gif","pdf","doc","docx","xls","xlsx","ppt","pptx"],MAXB=3000000;
+function renderRf(){$("rfl").innerHTML=repFiles.map((f,i)=>`<span class="fc">📎 ${esc(f.name)} (${fsz(f.size)}) <button type="button" data-rm="${i}" aria-label="Bỏ tệp" style="padding:0 6px;border:0;background:none;color:var(--bad)">×</button></span>`).join("")}
+$("rfl").onclick=e=>{const b=e.target.closest("button[data-rm]");if(!b)return;repFiles.splice(+b.dataset.rm,1);renderRf()};
+const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(",")[1]);f.onerror=()=>no(new Error("Không đọc được tệp."));f.readAsDataURL(blob)});
+async function shrink(file){
+ let bm;try{bm=await createImageBitmap(file)}catch(e){throw new Error("Không đọc được ảnh này.")}
+ const k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+ const cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);cx.drawImage(bm,0,0,c.width,c.height);
+ return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error("Không xử lý được ảnh.")),"image/jpeg",0.82));
+}
+$("rf").onchange=async e=>{
+ const list=[...e.target.files];e.target.value="";if(!list.length)return;
+ upl=true;$("rsave").disabled=true;
+ for(const f of list){
+  const ext=f.name.split(".").pop().toLowerCase();
+  if(repFiles.length>=5){$("rerr").textContent="Chỉ đính kèm tối đa 5 tệp.";break}
+  if(!EXT.includes(ext)){$("rerr").textContent="Không hỗ trợ tệp “"+f.name+"”.";continue}
+  $("rerr").textContent="Đang tải lên “"+f.name+"”…";
+  try{
+   let blob=f,name=f.name;
+   if(["jpg","jpeg","png","webp"].includes(ext)){blob=await shrink(f);name=f.name.replace(/\.[^.]+$/,"")+".jpg"}
+   if(blob.size>MAXB){$("rerr").textContent="Tệp “"+f.name+"” lớn hơn 3 MB.";continue}
+   repFiles.push(await api("/api/file",{name,data:await b64(blob)}));renderRf();$("rerr").textContent="";
+  }catch(x){$("rerr").textContent="Không tải được “"+f.name+"”: "+x.message}
+ }
+ upl=false;$("rsave").disabled=false;
+};
+async function openFile(id,name){
+ const pv=/\.(jpe?g|png|webp|gif|pdf)$/i.test(name),w=pv?window.open("","_blank"):null;
+ try{
+  const r=await fetch("/api/file?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+me.token}});
+  if(!r.ok)throw new Error("Không mở được tệp.");
+  const u=URL.createObjectURL(await r.blob());
+  if(w)w.location=u;else{const a=document.createElement("a");a.href=u;a.download=name;a.click()}
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+ }catch(e){if(w)w.close();$("msg").textContent=e.message}
+}
+function openRep(x){repFiles=[...(x.rf||[])];renderRf();$("rs").value=x.ts??"";$("rmx").textContent=x.max??"—";$("rf").value="";repId=x.id;$("rt").textContent=x.n;$("rinfo").textContent="Ban phụ trách: "+(x.o||"Chưa phân công");$("rn").value=x.rp||"";$("rl").value=x.rl||"";$("rerr").textContent="";$("repd").showModal();$("rn").focus()}
 $("rcancel").onclick=()=>$("repd").close();
 $("rsave").onclick=async()=>{
+ if(upl){$("rerr").textContent="Đang tải tệp lên, vui lòng đợi.";return}
  const c=$("rn").value.trim(),l=$("rl").value.trim();
  if(!c){$("rerr").textContent="Hãy nhập nội dung báo cáo.";return}
  if(l&&!/^https?:\/\/\S+$/i.test(l)){$("rerr").textContent="Link phải bắt đầu bằng http:// hoặc https://";return}
  $("rsave").disabled=true;$("rerr").textContent="Đang lưu…";
- const m=await act({op:"report",id:repId,rp:c,rl:l});
+ const m=await act({op:"report",id:repId,rp:c,rl:l,ts:$("rs").value,files:repFiles.map(f=>f.id)});
  $("rsave").disabled=false;
  if(m){$("rerr").textContent=m;return}$("repd").close();
 };
+let rvId=null;
+function openRv(x){rvId=x.id;$("vt").textContent=x.n;$("vinfo").textContent="Điểm tự chấm: "+sv(x.ts)+" | Báo cáo bởi "+(x.rb||"—");$("vmx").textContent=x.max??"—";$("vs").value=x.dc??"";$("vq").value=x.yc||"";$("verr").textContent="";$("rvd").showModal()}
+async function rv(action){
+ if(!isAdmin())return;
+ if(action==="revise"&&!$("vq").value.trim()){$("verr").textContent="Hãy nhập nội dung cần chỉnh sửa.";return}
+ const m=await act({op:"review",id:rvId,action,dc:$("vs").value,yc:$("vq").value});
+ if(m){$("verr").textContent=m;return}$("rvd").close();
+}
+$("vscore").onclick=()=>rv("score");$("vrev").onclick=()=>rv("revise");$("vok").onclick=()=>rv("approve");$("vcancel").onclick=()=>$("rvd").close();
 function renderGm(){$("gml").innerHTML=GROUPS.map((g,i)=>`<div class="gr"><input data-i="${i}" value="${esc(g)}" maxlength="60" aria-label="Tên nhóm"><span class="meta">${data.filter(x=>x.g===g).length} tiêu chí</span><button data-del="${i}">Xóa</button></div>`).join("")}
 $("mg").onclick=()=>{$("gerr").textContent="";renderGm();$("gmd").showModal()};
 $("gmx").onclick=()=>$("gmd").close();
@@ -202,8 +277,8 @@ $("gml").onclick=async e=>{const b=e.target.closest("button[data-del]");if(!b||!
 $("gadd").onclick=async()=>{if(!isAdmin())return;const v=$("gnew").value.trim();if(!v)return;const m=await act({op:"addGroup",name:v});$("gerr").textContent=m;if(!m)$("gnew").value="";renderGm()};
 ["q","fg","fs"].forEach(i=>$(i).addEventListener("input",render));
 $("csv").onclick=()=>{
- const rows=[["Nhóm tiêu chí","Tiêu chí","Ban phụ trách","Hạn","Trạng thái","Nội dung báo cáo","Link bài viết","Người báo cáo","Thời gian báo cáo"]];
- GROUPS.forEach(g=>data.filter(x=>x.g===g).forEach(x=>rows.push([g,x.n,x.o,fdate(x.d),isRep(x)?"Đã báo cáo":"Chưa báo cáo",x.rp,x.rl,x.rb,x.ra?new Date(x.ra).toLocaleString("vi-VN"):""])));
+ const rows=[["Nhóm tiêu chí","Tiêu chí","Ban phụ trách","Hạn","Trạng thái","Điểm tối đa","Điểm tự chấm","Điểm Đoàn cấp trên","Nội dung báo cáo","Link bài viết","Người báo cáo","Thời gian báo cáo","Yêu cầu chỉnh sửa"]];
+ GROUPS.forEach(g=>data.filter(x=>x.g===g).forEach(x=>rows.push([g,x.n,x.o,fdate(x.d),stat(x)[1],x.max,x.ts,x.dc,x.rp,x.rl,x.rb,x.ra?new Date(x.ra).toLocaleString("vi-VN"):"",x.yc])));
  $("csvt").value=rows.map(r=>r.map(c=>'"'+String(c??"").replace(/"/g,'""')+'"').join(",")).join("\n");$("csvd").showModal();$("csvt").select();
 };
 $("csvc").onclick=async()=>{try{await navigator.clipboard.writeText($("csvt").value);$("csvc").textContent="Đã sao chép"}catch(e){$("csvt").select();$("csvc").textContent="Nhấn Ctrl+C để sao chép"}};

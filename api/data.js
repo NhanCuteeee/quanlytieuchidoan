@@ -16,7 +16,7 @@ async function init() {
   if (await rd(["EXISTS", "doan:init"])) return;
   await rd(["SET", G, JSON.stringify(DG)]);
   for (const [i, [g, n, o]] of SEED.entries())
-    await rd(["HSET", I, String(1000 + i), JSON.stringify({ id: 1000 + i, n, g: DG[g], o, d: "", note: "" })]);
+    await rd(["HSET", I, String(1000 + i), JSON.stringify({ id: 1000 + i, n, g: DG[g], o, d: "", max: 10, note: "" })]);
   await rd(["SET", "doan:init", "1"]);
 }
 const getG = async () => JSON.parse((await rd(["GET", G])) || "[]");
@@ -28,6 +28,8 @@ const all = async () => {
 const getItem = async (id) => { const s = await rd(["HGET", I, String(id)]); return s ? JSON.parse(s) : null; };
 const putItem = (it) => rd(["HSET", I, String(it.id), JSON.stringify(it)]);
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+const FM = "doan:fmeta";
+const delFile = async (id) => { await rd(["DEL", "doan:file:" + id]); await rd(["HDEL", FM, id]); };
 
 module.exports = async (req, res) => {
   try {
@@ -44,22 +46,58 @@ module.exports = async (req, res) => {
     if (b.op === "report") {
       const it = await getItem(b.id);
       if (!it) return bad("Không tìm thấy tiêu chí.");
+      if (it.dy && u.role !== "admin") return res.status(403).json({ error: "Báo cáo đã được duyệt, không thể chỉnh sửa." });
+      const tsr = str(b.ts, 12), ts = Number(tsr), lim = it.max == null ? 1000 : it.max;
+      if (tsr === "" || !isFinite(ts) || ts < 0 || ts > lim) return bad("Điểm tự chấm phải từ 0 đến " + lim + ".");
       const rp = str(b.rp, 1000), rl = str(b.rl, 500);
       if (!rp) return bad("Hãy nhập nội dung báo cáo.");
       if (rl && !/^https?:\/\/\S+$/i.test(rl)) return bad("Link phải bắt đầu bằng http:// hoặc https://");
-      await putItem(Object.assign(it, { rp, rl, rb: u.name, ra: new Date().toISOString() }));
+      const ids = (Array.isArray(b.files) ? b.files : []).map(String).filter((x) => /^[a-f0-9-]{36}$/.test(x)).slice(0, 5);
+      const rf = [];
+      for (const id of ids) { const m = await rd(["HGET", FM, id]); if (m) rf.push(Object.assign({ id }, JSON.parse(m))); }
+      for (const o of it.rf || []) if (!ids.includes(o.id)) await delFile(o.id);
+      delete it.yc; delete it.yct;
+      await putItem(Object.assign(it, { rp, rl, rf, ts, rb: u.name, ra: new Date().toISOString() }));
     } else {
       if (u.role !== "admin") return res.status(403).json({ error: "Bạn không có quyền thực hiện thao tác này." });
       const gs = await getG();
       if (b.op === "saveItem") {
         const s = b.item || {}, n = str(s.n, 160), d = str(s.d, 10);
         if (!n) return bad("Hãy nhập tên tiêu chí.");
+        const mxr = str(s.max, 12), max = Number(mxr);
+        if (mxr === "" || !isFinite(max) || max <= 0 || max > 1000) return bad("Điểm tối đa phải là số lớn hơn 0 và không quá 1000.");
         if (!gs.includes(s.g)) return bad("Nhóm không hợp lệ.");
         if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return bad("Hạn báo cáo không hợp lệ.");
         let it = s.id ? await getItem(s.id) : null;
         if (s.id && !it) return bad("Không tìm thấy tiêu chí.");
-        await putItem(Object.assign(it || { id: Date.now() }, { n, g: s.g, o: str(s.o, 80), d, note: str(s.note, 300) }));
+        await putItem(Object.assign(it || { id: Date.now() }, { n, g: s.g, o: str(s.o, 80), d, max, note: str(s.note, 300) }));
+      } else if (b.op === "review") {
+        const it = await getItem(b.id);
+        if (!it) return bad("Không tìm thấy tiêu chí.");
+        const a = b.action, now = new Date().toISOString();
+        if (b.dc !== undefined) {
+          const t = str(b.dc, 12), lim = it.max == null ? 1000 : it.max;
+          if (t === "") delete it.dc;
+          else {
+            const v = Number(t);
+            if (!isFinite(v) || v < 0 || v > lim) return bad("Điểm Đoàn cấp trên phải từ 0 đến " + lim + ".");
+            it.dc = v;
+          }
+        }
+        if (a === "approve") {
+          if (!it.ra) return bad("Tiêu chí chưa có báo cáo.");
+          it.dy = { by: u.name, at: now }; delete it.yc; delete it.yct;
+        } else if (a === "revise") {
+          if (!it.ra) return bad("Tiêu chí chưa có báo cáo.");
+          const yc = str(b.yc, 500);
+          if (!yc) return bad("Hãy nhập nội dung cần chỉnh sửa.");
+          it.yc = yc; it.yct = now; delete it.dy;
+        } else if (a === "unapprove") delete it.dy;
+        else if (a !== "score") return bad("Thao tác không hợp lệ.");
+        await putItem(it);
       } else if (b.op === "delItem") {
+        const old = await getItem(b.id);
+        for (const f of (old && old.rf) || []) await delFile(f.id);
         await rd(["HDEL", I, String(b.id)]);
       } else if (b.op === "addGroup") {
         const name = str(b.name, 60);
