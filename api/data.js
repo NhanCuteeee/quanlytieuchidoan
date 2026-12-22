@@ -1,4 +1,4 @@
-const { rd, verify, hasDb } = require("./_lib");
+const { rd, pipe, verify, hasDb } = require("./_lib");
 
 const DG = ["Chính trị – tư tưởng", "Xây dựng Đoàn", "Phong trào tình nguyện", "Học tập – nghiên cứu khoa học", "Văn hóa – thể thao"];
 const SEED = [
@@ -38,7 +38,15 @@ module.exports = async (req, res) => {
     const u = verify(req);
     if (!u) return res.status(401).json({ error: "Chưa đăng nhập hoặc phiên đã hết hạn." });
     await init();
-    if (req.method === "GET") return res.json({ groups: await getG(), items: await all() });
+    if (req.method === "GET") {
+      if (req.query && req.query.archives) {
+        if (u.role !== "admin") return res.status(403).json({ error: "Bạn không có quyền xem lịch sử." });
+        const f = (await rd(["HGETALL", "doan:archives"])) || [], o = [];
+        for (let i = 1; i < f.length; i += 2) o.push(JSON.parse(f[i]));
+        return res.json(o.sort((a, b) => (a.at < b.at ? 1 : -1)));
+      }
+      return res.json({ groups: await getG(), items: await all() });
+    }
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
     const b = req.body || {};
@@ -96,6 +104,20 @@ module.exports = async (req, res) => {
         } else if (a === "unapprove") delete it.dy;
         else if (a !== "score") return bad("Thao tác không hợp lệ.");
         await putItem(it);
+      } else if (b.op === "archive") {
+        const name = str(b.name, 100);
+        if (!name) return bad("Hãy nhập tên kỳ báo cáo.");
+        const items = await all();
+        if (!items.some((x) => x.ra)) return bad("Chưa có báo cáo nào để lưu trữ.");
+        const snap = { id: String(Date.now()), name, at: new Date().toISOString(), by: u.name, groups: gs, items: JSON.parse(JSON.stringify(items)) };
+        await rd(["HSET", "doan:archives", snap.id, JSON.stringify(snap)]);
+        const cmds = [], fm = (await rd(["HGETALL", FM])) || [];
+        for (let i = 0; i < fm.length; i += 2) cmds.push(["DEL", "doan:file:" + fm[i]], ["HDEL", FM, fm[i]]);
+        for (const it of items) {
+          for (const k of ["rp", "rl", "rf", "ts", "rb", "ra", "dc", "dy", "yc", "yct"]) delete it[k];
+          cmds.push(["HSET", I, String(it.id), JSON.stringify(it)]);
+        }
+        await pipe(cmds);
       } else if (b.op === "delItem") {
         const old = await getItem(b.id);
         for (const f of (old && old.rf) || []) await delFile(f.id);

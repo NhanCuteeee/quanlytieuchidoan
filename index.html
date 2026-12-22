@@ -74,6 +74,7 @@ body:not(.admin) .adm{display:none!important}
 .foot{text-align:center;color:var(--mute);font-size:12.5px;padding:10px 20px 28px}
 @media (max-width:700px){.hero{grid-template-columns:1fr;justify-items:center}.stats{grid-template-columns:repeat(2,1fr);width:100%}.subs{margin-left:0}.f{grid-template-columns:1fr}.gh h2{font-size:20px}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -91,6 +92,7 @@ body:not(.admin) .adm{display:none!important}
   <select id="fg" aria-label="Lọc theo nhóm"></select>
   <select id="fs" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="bad">Chưa báo cáo</option><option value="wait">Chờ duyệt</option><option value="warn">Cần chỉnh sửa</option><option value="ok">Đã duyệt</option></select>
   <button id="csv">Xuất CSV</button>
+  <button class="adm" id="ar">Lưu trữ / kỳ mới</button>
   <button class="adm" id="mg">Quản lý nhóm</button>
   <button class="pri adm" id="add">Thêm tiêu chí</button>
  </div>
@@ -130,6 +132,16 @@ body:not(.admin) .adm{display:none!important}
  <p id="verr" class="meta err"></p>
  <div class="row" style="flex-wrap:wrap"><button id="vcancel">Đóng</button><button id="vscore">Chỉ lưu điểm</button><button id="vrev">Yêu cầu chỉnh sửa</button><button class="pri" id="vok">Duyệt báo cáo</button></div>
 </dialog>
+<dialog id="ard"><h2>Kết thúc kỳ báo cáo</h2>
+ <p class="meta">Bước 1: tải bản lưu trữ (file ZIP gồm bảng báo cáo và tất cả tệp đính kèm) về máy. Bước 2: kết thúc kỳ để xóa báo cáo cũ và bắt đầu kỳ mới. Sau khi kết thúc kỳ, các tệp đính kèm trên hệ thống bị xóa và chỉ còn trong file ZIP, nội dung chữ vẫn xem lại được ở mục lịch sử. Hãy báo cán bộ báo cáo ngừng nộp trước khi kết thúc kỳ.</p>
+ <div class="f"><label class="w">Tên kỳ báo cáo<input id="an" maxlength="100" placeholder="VD: Học kỳ 1, năm học 2026-2027"></label></div>
+ <div class="row" style="justify-content:flex-start"><button class="pri" id="azip">1. Tải bản lưu trữ (ZIP)</button></div>
+ <p id="ast" class="meta"></p>
+ <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="aok" style="width:auto" disabled> Tôi đã tải và lưu bản lưu trữ ZIP</label>
+ <p id="aerr" class="meta err"></p>
+ <div class="row" style="flex-wrap:wrap"><button id="ahist" style="margin-right:auto">Lịch sử các kỳ</button><button id="acancel">Đóng</button><button class="pri" id="aend" disabled>2. Kết thúc kỳ, bắt đầu kỳ mới</button></div>
+</dialog>
+<dialog id="ahd"><h2>Lịch sử các kỳ báo cáo</h2><div id="ahl"></div><div class="row"><button class="pri" id="ahx">Đóng</button></div></dialog>
 <dialog id="gmd"><h2>Quản lý nhóm tiêu chí</h2><div id="gml"></div><div class="gr"><input id="gnew" maxlength="60" placeholder="Tên nhóm mới"><button id="gadd">Thêm nhóm</button></div><p id="gerr" class="meta err"></p><div class="row"><button class="pri" id="gmx">Xong</button></div></dialog>
 <dialog id="cf"><h2>Xóa tiêu chí?</h2><p id="cft"></p><div class="row"><button id="cno">Giữ lại</button><button class="pri" id="cyes">Xóa tiêu chí</button></div></dialog>
 <dialog id="csvd"><h2>Xuất dữ liệu CSV</h2><p class="meta">Sao chép nội dung dưới đây, dán vào Excel hoặc Google Sheets (chọn tách cột theo dấu phẩy).</p><textarea id="csvt" rows="9" style="width:100%" readonly></textarea><div class="row"><button id="csvx">Đóng</button><button class="pri" id="csvc">Sao chép</button></div></dialog>
@@ -259,6 +271,56 @@ $("rsave").onclick=async()=>{
  $("rsave").disabled=false;
  if(m){$("rerr").textContent=m;return}$("repd").close();
 };
+const safe=s=>String(s||"").replace(/[\\/:*?"<>|\r\n]+/g," ").trim().slice(0,60)||"khong-ten";
+function csvOf(items,groups){
+ const rows=[["Nhóm tiêu chí","Tiêu chí","Ban phụ trách","Hạn","Trạng thái","Điểm tối đa","Điểm tự chấm","Điểm Đoàn cấp trên","Nội dung báo cáo","Link bài viết","Tệp đính kèm","Người báo cáo","Thời gian báo cáo","Yêu cầu chỉnh sửa"]];
+ groups.forEach(g=>items.filter(x=>x.g===g).forEach(x=>rows.push([g,x.n,x.o,fdate(x.d),stat(x)[1],x.max,x.ts,x.dc,x.rp,x.rl,(x.rf||[]).map(f=>f.name).join("; "),x.rb,x.ra?new Date(x.ra).toLocaleString("vi-VN"):"",x.yc])));
+ return rows.map(r=>r.map(c=>'"'+String(c??"").replace(/"/g,'""')+'"').join(",")).join("\n");
+}
+function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function buildZip(items,groups,onp){
+ const z=new JSZip();z.file("bao-cao.csv","\ufeff"+csvOf(items,groups));
+ const tot=items.reduce((s,x)=>s+(x.rf||[]).length,0);let n=0;
+ for(const g of groups)for(const x of items.filter(v=>v.g===g)){
+  const dir="tep-dinh-kem/"+safe(g)+"/"+safe(x.n)+"/";
+  for(const [k,f] of (x.rf||[]).entries()){
+   const r=await fetch("/api/file?id="+encodeURIComponent(f.id),{headers:{Authorization:"Bearer "+me.token}});
+   if(!r.ok)throw new Error("Không tải được tệp “"+f.name+"”.");
+   z.file(dir+String(k+1).padStart(2,"0")+"-"+safe(f.name),await r.blob());onp(++n,tot);
+  }
+ }
+ return z.generateAsync({type:"blob",compression:"DEFLATE"});
+}
+$("ar").onclick=()=>{$("an").value="";$("ast").textContent="";$("aerr").textContent="";$("aok").checked=false;$("aok").disabled=true;$("aend").disabled=true;$("ard").showModal()};
+$("acancel").onclick=()=>$("ard").close();
+$("azip").onclick=async()=>{
+ if(!isAdmin())return;
+ const name=$("an").value.trim();if(!name){$("aerr").textContent="Hãy nhập tên kỳ báo cáo trước.";return}
+ $("aerr").textContent="";$("azip").disabled=true;$("aok").disabled=true;$("aok").checked=false;$("aend").disabled=true;$("ast").textContent="Đang chuẩn bị…";
+ try{
+  if(typeof JSZip==="undefined")throw new Error("Không tải được thư viện nén. Hãy kiểm tra mạng rồi thử lại.");
+  await load();
+  const blob=await buildZip(data,GROUPS,(n,t)=>{$("ast").textContent="Đang tải tệp "+n+"/"+t+"…"});
+  dl(blob,"luu-tru-"+safe(name)+".zip");
+  $("ast").textContent="Đã tạo xong bản lưu trữ ("+fsz(blob.size)+"). Hãy mở file ZIP vừa tải để kiểm tra trước khi kết thúc kỳ.";$("aok").disabled=false;
+ }catch(e){$("ast").textContent="";$("aerr").textContent=e.message}
+ $("azip").disabled=false;
+};
+$("aok").onchange=()=>{$("aend").disabled=!$("aok").checked};
+$("aend").onclick=async()=>{
+ if(!isAdmin())return;$("aend").disabled=true;$("aerr").textContent="";
+ const m=await act({op:"archive",name:$("an").value.trim()});
+ if(m){$("aerr").textContent=m;$("aend").disabled=false;return}$("ard").close();
+};
+let ARCH=[];
+$("ahist").onclick=async()=>{
+ $("ahl").innerHTML='<p class="meta">Đang tải…</p>';$("ahd").showModal();
+ try{ARCH=await api("/api/data?archives=1");
+  $("ahl").innerHTML=ARCH.length?ARCH.map((a,i)=>`<div class="gr"><div style="flex:1"><b>${esc(a.name)}</b><div class="meta">${new Date(a.at).toLocaleString("vi-VN")} | ${a.items.filter(isRep).length}/${a.items.length} tiêu chí có báo cáo | ${a.items.filter(x=>x.dy).length} đã duyệt</div></div><button data-ar="${i}">Tải CSV</button></div>`).join(""):'<p class="meta">Chưa có kỳ nào được lưu trữ.</p>';
+ }catch(e){$("ahl").innerHTML='<p class="meta err">'+esc(e.message)+'</p>'}
+};
+$("ahl").onclick=e=>{const b=e.target.closest("button[data-ar]");if(!b)return;const a=ARCH[+b.dataset.ar];dl(new Blob(["\ufeff"+csvOf(a.items,a.groups)],{type:"text/csv;charset=utf-8"}),"bao-cao-"+safe(a.name)+".csv")};
+$("ahx").onclick=()=>$("ahd").close();
 let rvId=null;
 function openRv(x){rvId=x.id;$("vt").textContent=x.n;$("vinfo").textContent="Điểm tự chấm: "+sv(x.ts)+" | Báo cáo bởi "+(x.rb||"—");$("vmx").textContent=x.max??"—";$("vs").value=x.dc??"";$("vq").value=x.yc||"";$("verr").textContent="";$("rvd").showModal()}
 async function rv(action){
@@ -276,11 +338,7 @@ $("gml").onchange=async e=>{const i=e.target.dataset.i;if(i===undefined||!isAdmi
 $("gml").onclick=async e=>{const b=e.target.closest("button[data-del]");if(!b||!isAdmin())return;const m=await act({op:"delGroup",name:GROUPS[b.dataset.del]});$("gerr").textContent=m;renderGm()};
 $("gadd").onclick=async()=>{if(!isAdmin())return;const v=$("gnew").value.trim();if(!v)return;const m=await act({op:"addGroup",name:v});$("gerr").textContent=m;if(!m)$("gnew").value="";renderGm()};
 ["q","fg","fs"].forEach(i=>$(i).addEventListener("input",render));
-$("csv").onclick=()=>{
- const rows=[["Nhóm tiêu chí","Tiêu chí","Ban phụ trách","Hạn","Trạng thái","Điểm tối đa","Điểm tự chấm","Điểm Đoàn cấp trên","Nội dung báo cáo","Link bài viết","Người báo cáo","Thời gian báo cáo","Yêu cầu chỉnh sửa"]];
- GROUPS.forEach(g=>data.filter(x=>x.g===g).forEach(x=>rows.push([g,x.n,x.o,fdate(x.d),stat(x)[1],x.max,x.ts,x.dc,x.rp,x.rl,x.rb,x.ra?new Date(x.ra).toLocaleString("vi-VN"):"",x.yc])));
- $("csvt").value=rows.map(r=>r.map(c=>'"'+String(c??"").replace(/"/g,'""')+'"').join(",")).join("\n");$("csvd").showModal();$("csvt").select();
-};
+$("csv").onclick=()=>{$("csvt").value=csvOf(data,GROUPS);$("csvd").showModal();$("csvt").select()};
 $("csvc").onclick=async()=>{try{await navigator.clipboard.writeText($("csvt").value);$("csvc").textContent="Đã sao chép"}catch(e){$("csvt").select();$("csvc").textContent="Nhấn Ctrl+C để sao chép"}};
 $("csvx").onclick=()=>{$("csvc").textContent="Sao chép";$("csvd").close()};
 $("theme").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"};

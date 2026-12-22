@@ -30,4 +30,15 @@ function verify(req) {
     return null;
   }
 }
-module.exports = { rd, mint, verify, hasDb: !!(URL_ && TOK) };
+async function pipe(cmds) {
+  if (!cmds.length) return [];
+  const r = await fetch(URL_.replace(/\/$/, "") + "/pipeline", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + TOK, "Content-Type": "application/json" },
+    body: JSON.stringify(cmds),
+  });
+  const j = await r.json();
+  if (!Array.isArray(j)) throw new Error((j && j.error) || "Lỗi cơ sở dữ liệu");
+  return j.map((x) => { if (x.error) throw new Error(x.error); return x.result; });
+}
+module.exports = { rd, pipe, mint, verify, hasDb: !!(URL_ && TOK) };
