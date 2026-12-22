@@ -268,12 +268,15 @@ $("rf").onchange=async e=>{
    const tot=repFiles.reduce((s,x)=>s+(x.size||0),0);if(tot+blob.size>MAXB){$("rerr").textContent="Không thêm được “"+f.name+"” ("+fsz(blob.size)+"): tổng dung lượng tệp đính kèm tối đa 5 MB, hiện đã dùng "+fsz(tot)+".";continue}
    if(typeof BlobClient==="undefined")throw new Error("Chưa tải được thành phần tải tệp lên. Hãy tải lại trang.");
    const ct=MIME[name.split(".").pop().toLowerCase()]||"application/octet-stream";
-   const up=await BlobClient.upload("doan/"+Date.now()+"-"+asc(name),blob,{access:"public",handleUploadUrl:"/api/blob",clientPayload:me.token,contentType:ct,multipart:blob.size>20971520,onUploadProgress:p=>{$("rerr").textContent="Đang tải lên “"+name+"” "+Math.round(p.percentage)+"%"}});
+   const fn=(await bmode())==="token"?BlobClient.upload:BlobClient.uploadPresigned;
+   const up=await fn("doan/"+Date.now()+"-"+asc(name),blob,{access:"public",handleUploadUrl:"/api/blob",clientPayload:me.token,contentType:ct,multipart:false,onUploadProgress:p=>{$("rerr").textContent="Đang tải lên “"+name+"” "+Math.round(p.percentage)+"%"}});
    repFiles.push({url:up.url,name,size:blob.size,type:ct});renderRf();$("rerr").textContent="";
   }catch(x){$("rerr").textContent="Không tải được “"+f.name+"”: "+x.message}
  }
  upl=false;$("rsave").disabled=false;
 };
+let BMODE=null;
+async function bmode(){if(!BMODE){try{BMODE=(await(await fetch("/api/blob")).json()).mode}catch(e){BMODE="presigned"}}return BMODE}
 async function openFile(id,name,url){
  const pv=/\.(jpe?g|png|webp|gif|pdf)$/i.test(name);
  if(url){

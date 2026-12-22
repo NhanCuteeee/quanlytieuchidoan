@@ -137,7 +137,7 @@ module.exports = async (req, res) => {
           cmds.push(["HSET", I, String(it.id), JSON.stringify(it)]);
         }
         await pipe(cmds);
-        if (process.env.BLOB_READ_WRITE_TOKEN) {
+        if (process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID) {
           try {
             let cursor;
             do {
