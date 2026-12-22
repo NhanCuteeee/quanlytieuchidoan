@@ -1,4 +1,5 @@
 const { rd, pipe, verify, hasDb } = require("./_lib");
+const { head, del, list } = require("@vercel/blob");
 
 const DG = ["Chính trị – tư tưởng", "Xây dựng Đoàn", "Phong trào tình nguyện", "Học tập – nghiên cứu khoa học", "Văn hóa – thể thao"];
 const SEED = [
@@ -30,6 +31,8 @@ const putItem = (it) => rd(["HSET", I, String(it.id), JSON.stringify(it)]);
 const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
 const FM = "doan:fmeta";
 const delFile = async (id) => { await rd(["DEL", "doan:file:" + id]); await rd(["HDEL", FM, id]); };
+const delAny = async (f) => { if (f.url) { try { await del(f.url); } catch (e) {} } else await delFile(f.id); };
+const BLOB_URL = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/doan\//i;
 
 module.exports = async (req, res) => {
   try {
@@ -60,10 +63,24 @@ module.exports = async (req, res) => {
       const rp = str(b.rp, 1000), rl = str(b.rl, 500);
       if (!rp) return bad("Hãy nhập nội dung báo cáo.");
       if (rl && !/^https?:\/\/\S+$/i.test(rl)) return bad("Link phải bắt đầu bằng http:// hoặc https://");
-      const ids = (Array.isArray(b.files) ? b.files : []).map(String).filter((x) => /^[a-f0-9-]{36}$/.test(x)).slice(0, 5);
       const rf = [];
-      for (const id of ids) { const m = await rd(["HGET", FM, id]); if (m) rf.push(Object.assign({ id }, JSON.parse(m))); }
-      for (const o of it.rf || []) if (!ids.includes(o.id)) await delFile(o.id);
+      for (const f of (Array.isArray(b.files) ? b.files : []).slice(0, 5)) {
+        if (typeof f === "string") {
+          if (!/^[a-f0-9-]{36}$/.test(f)) continue;
+          const m = await rd(["HGET", FM, f]);
+          if (m) rf.push(Object.assign({ id: f }, JSON.parse(m)));
+        } else if (f && typeof f.url === "string" && BLOB_URL.test(f.url)) {
+          const prev = (it.rf || []).find((x) => x.url === f.url);
+          if (prev) { rf.push(prev); continue; }
+          try {
+            const h = await head(f.url);
+            rf.push({ url: f.url, name: str(f.name, 120) || "tep", size: h.size, type: h.contentType });
+          } catch (e) { return bad("Không tìm thấy tệp đã tải lên. Hãy tải lại tệp."); }
+        }
+      }
+      if (rf.reduce((s, x) => s + (x.size || 0), 0) > 5 * 1024 * 1024) return bad("Tổng dung lượng tệp đính kèm không được quá 5 MB.");
+      const kept = new Set(rf.map((x) => x.url || x.id));
+      for (const o of it.rf || []) if (!kept.has(o.url || o.id)) await delAny(o);
       delete it.yc; delete it.yct;
       await putItem(Object.assign(it, { rp, rl, rf, ts, rb: u.name, ra: new Date().toISOString() }));
     } else {
@@ -118,9 +135,19 @@ module.exports = async (req, res) => {
           cmds.push(["HSET", I, String(it.id), JSON.stringify(it)]);
         }
         await pipe(cmds);
+        if (process.env.BLOB_READ_WRITE_TOKEN) {
+          try {
+            let cursor;
+            do {
+              const r = await list({ prefix: "doan/", cursor, limit: 1000 });
+              if (r.blobs.length) await del(r.blobs.map((x) => x.url));
+              cursor = r.hasMore ? r.cursor : undefined;
+            } while (cursor);
+          } catch (e) {}
+        }
       } else if (b.op === "delItem") {
         const old = await getItem(b.id);
-        for (const f of (old && old.rf) || []) await delFile(f.id);
+        for (const f of (old && old.rf) || []) await delAny(f);
         await rd(["HDEL", I, String(b.id)]);
       } else if (b.op === "addGroup") {
         const name = str(b.name, 60);

@@ -54,6 +54,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .act{display:flex;gap:6px;flex-wrap:wrap}.act button{padding:4px 12px;font-size:13px}
 .warn{color:var(--mid);background:var(--midbg)}.wait{color:var(--blue);background:var(--blue2)}
 .rq{background:var(--midbg);border-left:4px solid var(--mid);border-radius:6px;padding:8px 12px;font-size:13.5px}
+.sep{border:0;border-top:1px solid var(--line);margin:14px 0}.dsec{display:grid;gap:5px;margin-bottom:14px}
+.dbox{background:var(--blue2);border-radius:8px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+.frow{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 12px;margin-bottom:6px}
+.frow span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fl{display:flex;gap:6px;flex-wrap:wrap}
 .fc{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink)}
 button.fc{cursor:pointer}
@@ -75,6 +79,7 @@ body:not(.admin) .adm{display:none!important}
 @media (max-width:700px){.hero{grid-template-columns:1fr;justify-items:center}.stats{grid-template-columns:repeat(2,1fr);width:100%}.subs{margin-left:0}.f{grid-template-columns:1fr}.gh h2{font-size:20px}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="blob-client.js"></script>
 </head>
 <body>
 <header><div class="wrap">
@@ -118,7 +123,7 @@ body:not(.admin) .adm{display:none!important}
   <label class="w">Nội dung báo cáo<textarea id="rn" rows="4" maxlength="1000" placeholder="Đã thực hiện những hoạt động nào, kết quả ra sao…"></textarea></label>
   <label class="w">Link bài viết báo cáo<input id="rl" type="url" maxlength="500" placeholder="https://www.facebook.com/…"></label>
   <label class="w"><span>Điểm tự chấm (tối đa <span id="rmx"></span> điểm)</span><input id="rs" type="number" min="0" step="any"></label>
-  <label class="w">Tệp đính kèm (ảnh, PDF, Word, Excel…; tối đa 5 tệp, mỗi tệp 3 MB)<input id="rf" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label>
+  <label class="w">Tệp đính kèm (ảnh, PDF, Word, Excel…; tối đa 5 tệp, tổng dung lượng không quá 5 MB)<input id="rf" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></label>
   <div class="w fl" id="rfl"></div>
  </div>
  <p id="rerr" class="meta err"></p>
@@ -142,6 +147,7 @@ body:not(.admin) .adm{display:none!important}
  <div class="row" style="flex-wrap:wrap"><button id="ahist" style="margin-right:auto">Lịch sử các kỳ</button><button id="acancel">Đóng</button><button class="pri" id="aend" disabled>2. Kết thúc kỳ, bắt đầu kỳ mới</button></div>
 </dialog>
 <dialog id="ahd"><h2>Lịch sử các kỳ báo cáo</h2><div id="ahl"></div><div class="row"><button class="pri" id="ahx">Đóng</button></div></dialog>
+<dialog id="dtd" style="width:min(580px,94vw)"><div id="dtb"></div></dialog>
 <dialog id="gmd"><h2>Quản lý nhóm tiêu chí</h2><div id="gml"></div><div class="gr"><input id="gnew" maxlength="60" placeholder="Tên nhóm mới"><button id="gadd">Thêm nhóm</button></div><p id="gerr" class="meta err"></p><div class="row"><button class="pri" id="gmx">Xong</button></div></dialog>
 <dialog id="cf"><h2>Xóa tiêu chí?</h2><p id="cft"></p><div class="row"><button id="cno">Giữ lại</button><button class="pri" id="cyes">Xóa tiêu chí</button></div></dialog>
 <dialog id="csvd"><h2>Xuất dữ liệu CSV</h2><p class="meta">Sao chép nội dung dưới đây, dán vào Excel hoặc Google Sheets (chọn tách cột theo dấu phẩy).</p><textarea id="csvt" rows="9" style="width:100%" readonly></textarea><div class="row"><button id="csvx">Đóng</button><button class="pri" id="csvc">Sao chép</button></div></dialog>
@@ -172,17 +178,32 @@ function fillGroups(){const v=$("fg").value,o=GROUPS.map(g=>`<option>${esc(g)}</
 
 const link=u=>u&&/^https?:\/\//i.test(u)?`<div>Link bài viết: <a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.length>70?u.slice(0,67)+"…":u)}</a></div>`:"";
 const fsz=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
-const files=x=>x.rf&&x.rf.length?`<div class="fl">${x.rf.map(f=>`<button class="fc" data-a="file" data-fid="${esc(f.id)}" data-fn="${esc(f.name)}">📎 ${esc(f.name)} (${fsz(f.size)})</button>`).join("")}</div>`:"";
+const files=x=>x.rf&&x.rf.length?`<div class="fl">${x.rf.map(f=>`<button class="fc" data-a="file" data-fid="${esc(f.id)}" data-fn="${esc(f.name)}" data-u="${esc(f.url||"")}">📎 ${esc(f.name)} (${fsz(f.size)})</button>`).join("")}</div>`:"";
 const stat=x=>!x.ra?["bad","Chưa báo cáo"]:x.dy?["ok","Đã duyệt"]:x.yc?["warn","Cần chỉnh sửa"]:["wait","Chờ duyệt"];
 const sv=v=>v==null||v===""?"—":v;
 const sum=(l,k)=>l.reduce((s,x)=>s+(Number(x[k])||0),0),r1=n=>Math.round(n*100)/100;
 const gsum=l=>`${l.filter(isRep).length}/${l.length} đã báo cáo | ${l.filter(x=>x.dy).length} đã duyệt | Tự chấm ${r1(sum(l,"ts"))}/${r1(sum(l,"max"))} | Đoàn cấp trên ${r1(sum(l,"dc"))}/${r1(sum(l,"max"))}`;
-const item=x=>{const r=isRep(x),op=openIds.has(x.id),[sc,sl]=stat(x),lock=!!x.dy;return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${sc}">${sl}</span></div>
+const item=x=>{const r=isRep(x),[sc,sl]=stat(x),lock=!!x.dy;return `<article class="it"><div class="top"><h3>${esc(x.n)}</h3><span class="badge ${sc}">${sl}</span></div>
 <div class="own">Ban phụ trách: <b>${x.o?esc(x.o):"Chưa phân công"}</b>${x.d?" | Hạn "+fdate(x.d):""}${overdue(x)?' <span class="badge bad">Quá hạn</span>':""}</div>
 <div class="fl"><span class="fc">Điểm tối đa: <b>${sv(x.max)}</b></span><span class="fc">Tự chấm: <b>${sv(x.ts)}</b></span><span class="fc">Đoàn cấp trên: <b>${sv(x.dc)}</b></span></div>
 ${x.yc&&!x.dy?`<div class="rq"><b>Yêu cầu chỉnh sửa:</b> ${esc(x.yc)}</div>`:""}
-${op?`<div style="display:grid;gap:6px">${x.note?`<div class="meta">Mô tả: ${esc(x.note)}</div>`:""}${r?`<div class="rep">${x.rp?`<div>${esc(x.rp)}</div>`:""}${link(x.rl)}${files(x)}<div class="meta">${esc(x.rb)}, ${new Date(x.ra).toLocaleString("vi-VN")}</div>${x.dy?`<div class="meta">Đã duyệt bởi ${esc(x.dy.by)}, ${new Date(x.dy.at).toLocaleString("vi-VN")}</div>`:""}</div>`:'<div class="meta">Chưa có báo cáo cho tiêu chí này.</div>'}</div>`:""}
-<div class="act"><button data-a="tg" data-id="${x.id}" aria-expanded="${op}">${op?"Thu gọn":"Chi tiết"}</button>${lock?'<span class="meta">Báo cáo đã được duyệt, không thể chỉnh sửa.</span>':`<button class="pri" data-a="rep" data-id="${x.id}">${!r?"Báo cáo":x.yc?"Chỉnh sửa báo cáo":"Sửa báo cáo"}</button>`}${r&&!x.dy?`<button class="adm" data-a="rv" data-id="${x.id}">Xét duyệt</button>`:""}${x.dy?`<button class="adm" data-a="un" data-id="${x.id}">Bỏ duyệt</button>`:""}${x.dy?"":`<button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button>`}<button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
+<div class="act"><button data-a="dt" data-id="${x.id}">Chi tiết</button>${lock?'<span class="meta">Báo cáo đã được duyệt, không thể chỉnh sửa.</span>':`<button class="pri" data-a="rep" data-id="${x.id}">${!r?"Báo cáo":x.yc?"Chỉnh sửa báo cáo":"Sửa báo cáo"}</button>`}${r&&!x.dy?`<button class="adm" data-a="rv" data-id="${x.id}">Xét duyệt</button>`:""}${x.dy?`<button class="adm" data-a="un" data-id="${x.id}">Bỏ duyệt</button>`:""}${x.dy?"":`<button class="adm" data-a="edit" data-id="${x.id}">Sửa tiêu chí</button>`}<button class="adm" data-a="del" data-id="${x.id}">Xóa</button></div></article>`};
+const frows=x=>(x.rf||[]).map(f=>`<button class="frow" data-a="file" data-fid="${esc(f.id||"")}" data-fn="${esc(f.name)}" data-u="${esc(f.url||"")}"><span>${esc(f.name)}</span><span class="meta">${fsz(f.size)} | ${/\.(jpe?g|png|webp|gif|pdf)$/i.test(f.name)?"Mở":"Tải về"}</span></button>`).join("");
+function openDetail(x){
+ const r=isRep(x),[sc,sl]=stat(x),lk=x.rl&&/^https?:\/\//i.test(x.rl);
+ $("dtb").innerHTML=`<div class="top"><div><div class="meta">Chi tiết báo cáo</div><h2 style="margin:2px 0 0;font-size:17px;line-height:1.4">${esc(x.n)}</h2><div class="meta" style="margin-top:4px">Ban phụ trách: ${esc(x.o||"Chưa phân công")}${x.d?" | Hạn "+fdate(x.d):""}</div></div><span class="badge ${sc}">${sl}</span></div>
+${x.note?`<div class="meta" style="margin-top:8px">Mô tả: ${esc(x.note)}</div>`:""}
+${x.yc&&!x.dy?`<div class="rq" style="margin-top:10px"><b>Yêu cầu chỉnh sửa:</b> ${esc(x.yc)}</div>`:""}
+<hr class="sep">
+<div class="dsec"><div class="meta">1. Nội dung báo cáo</div>${r&&x.rp?`<div class="dbox">${esc(x.rp)}</div>`:'<div class="meta">Chưa có nội dung báo cáo.</div>'}</div>
+<div class="dsec"><div class="meta">2. Link bài viết</div>${lk?`<a href="${esc(x.rl)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);word-break:break-all">${esc(x.rl)}</a>`:'<div class="meta">Không có link.</div>'}</div>
+<div class="dsec"><div class="meta">3. Tệp đính kèm${x.rf&&x.rf.length?" ("+x.rf.length+")":""}</div>${frows(x)||'<div class="meta">Không có tệp đính kèm.</div>'}</div>
+<div class="dsec"><div class="meta">4. Điểm tự chấm</div><div><span style="font-size:24px;font-weight:500">${sv(x.ts)}</span> <span class="meta">/ ${sv(x.max)} điểm tối đa</span></div></div>
+<hr class="sep">
+<div class="row" style="justify-content:space-between;align-items:flex-end"><div class="meta">${r?esc(x.rb)+", "+new Date(x.ra).toLocaleString("vi-VN"):""}${x.dy?"<br>Đã duyệt bởi "+esc(x.dy.by)+", "+new Date(x.dy.at).toLocaleString("vi-VN"):""}</div><button class="pri" id="dtx">Đóng</button></div>`;
+ $("dtd").showModal();
+}
+$("dtd").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="dtx"){$("dtd").close();return}if(b.dataset.a==="file")openFile(b.dataset.fid,b.dataset.fn,b.dataset.u)};
 
 function render(){
  const rep=data.filter(isRep).length,p=data.length?Math.round(rep/data.length*100):0;
@@ -212,8 +233,8 @@ $("save").onclick=async()=>{
  if(m){$("err").textContent=m;return}$("dlg").close();
 };
 $("list").onclick=async e=>{
- const b=e.target.closest("button");if(!b||!me)return;if(b.dataset.a==="file"){openFile(b.dataset.fid,b.dataset.fn);return}const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
- if(b.dataset.a==="tg"){openIds.has(id)?openIds.delete(id):openIds.add(id);render();return}
+ const b=e.target.closest("button");if(!b||!me)return;if(b.dataset.a==="file"){openFile(b.dataset.fid,b.dataset.fn,b.dataset.u);return}const id=+b.dataset.id,x=data.find(v=>v.id===id);if(!x)return;
+ if(b.dataset.a==="dt"){openDetail(x);return}
  if(b.dataset.a==="rep"&&!x.dy)openRep(x);
  if(b.dataset.a==="rv"&&isAdmin())openRv(x);
  if(b.dataset.a==="un"&&isAdmin()){const m=await act({op:"review",id,action:"unapprove"});if(m)$("msg").textContent=m}
@@ -222,8 +243,10 @@ $("list").onclick=async e=>{
 };
 $("cno").onclick=()=>$("cf").close();
 $("cyes").onclick=async()=>{if(!isAdmin())return;const m=await act({op:"delItem",id:delId});$("cf").close();if(m)$("msg").textContent=m};
-const EXT=["jpg","jpeg","png","webp","gif","pdf","doc","docx","xls","xlsx","ppt","pptx"],MAXB=3000000;
-function renderRf(){$("rfl").innerHTML=repFiles.map((f,i)=>`<span class="fc">📎 ${esc(f.name)} (${fsz(f.size)}) <button type="button" data-rm="${i}" aria-label="Bỏ tệp" style="padding:0 6px;border:0;background:none;color:var(--bad)">×</button></span>`).join("")}
+const MIME={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",gif:"image/gif",pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation"};
+const asc=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D").replace(/[^A-Za-z0-9._-]+/g,"-").slice(-80);
+const EXT=["jpg","jpeg","png","webp","gif","pdf","doc","docx","xls","xlsx","ppt","pptx"],MAXB=5242880;
+function renderRf(){const tot=repFiles.reduce((s,x)=>s+(x.size||0),0);$("rfl").innerHTML=(repFiles.length?`<span class="meta" style="width:100%">Tổng dung lượng: ${fsz(tot)} / 5 MB</span>`:"")+repFiles.map((f,i)=>`<span class="fc">📎 ${esc(f.name)} (${fsz(f.size)}) <button type="button" data-rm="${i}" aria-label="Bỏ tệp" style="padding:0 6px;border:0;background:none;color:var(--bad)">×</button></span>`).join("")}
 $("rfl").onclick=e=>{const b=e.target.closest("button[data-rm]");if(!b)return;repFiles.splice(+b.dataset.rm,1);renderRf()};
 const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(",")[1]);f.onerror=()=>no(new Error("Không đọc được tệp."));f.readAsDataURL(blob)});
 async function shrink(file){
@@ -243,14 +266,23 @@ $("rf").onchange=async e=>{
   try{
    let blob=f,name=f.name;
    if(["jpg","jpeg","png","webp"].includes(ext)){blob=await shrink(f);name=f.name.replace(/\.[^.]+$/,"")+".jpg"}
-   if(blob.size>MAXB){$("rerr").textContent="Tệp “"+f.name+"” lớn hơn 3 MB.";continue}
-   repFiles.push(await api("/api/file",{name,data:await b64(blob)}));renderRf();$("rerr").textContent="";
+   const tot=repFiles.reduce((s,x)=>s+(x.size||0),0);if(tot+blob.size>MAXB){$("rerr").textContent="Không thêm được “"+f.name+"” ("+fsz(blob.size)+"): tổng dung lượng tệp đính kèm tối đa 5 MB, hiện đã dùng "+fsz(tot)+".";continue}
+   if(typeof BlobClient==="undefined")throw new Error("Chưa tải được thành phần tải tệp lên. Hãy tải lại trang.");
+   const ct=MIME[name.split(".").pop().toLowerCase()]||"application/octet-stream";
+   const up=await BlobClient.upload("doan/"+Date.now()+"-"+asc(name),blob,{access:"public",handleUploadUrl:"/api/blob",clientPayload:me.token,contentType:ct,multipart:blob.size>20971520,onUploadProgress:p=>{$("rerr").textContent="Đang tải lên “"+name+"” "+Math.round(p.percentage)+"%"}});
+   repFiles.push({url:up.url,name,size:blob.size,type:ct});renderRf();$("rerr").textContent="";
   }catch(x){$("rerr").textContent="Không tải được “"+f.name+"”: "+x.message}
  }
  upl=false;$("rsave").disabled=false;
 };
-async function openFile(id,name){
- const pv=/\.(jpe?g|png|webp|gif|pdf)$/i.test(name),w=pv?window.open("","_blank"):null;
+async function openFile(id,name,url){
+ const pv=/\.(jpe?g|png|webp|gif|pdf)$/i.test(name);
+ if(url){
+  if(pv){window.open(url,"_blank","noopener");return}
+  try{const r=await fetch(url);if(!r.ok)throw new Error("x");dl(await r.blob(),name)}catch(e){window.open(url+"?download=1","_blank","noopener")}
+  return;
+ }
+ const w=pv?window.open("","_blank"):null;
  try{
   const r=await fetch("/api/file?id="+encodeURIComponent(id),{headers:{Authorization:"Bearer "+me.token}});
   if(!r.ok)throw new Error("Không mở được tệp.");
@@ -267,7 +299,7 @@ $("rsave").onclick=async()=>{
  if(!c){$("rerr").textContent="Hãy nhập nội dung báo cáo.";return}
  if(l&&!/^https?:\/\/\S+$/i.test(l)){$("rerr").textContent="Link phải bắt đầu bằng http:// hoặc https://";return}
  $("rsave").disabled=true;$("rerr").textContent="Đang lưu…";
- const m=await act({op:"report",id:repId,rp:c,rl:l,ts:$("rs").value,files:repFiles.map(f=>f.id)});
+ const m=await act({op:"report",id:repId,rp:c,rl:l,ts:$("rs").value,files:repFiles.map(f=>f.url?{url:f.url,name:f.name}:f.id)});
  $("rsave").disabled=false;
  if(m){$("rerr").textContent=m;return}$("repd").close();
 };
@@ -284,7 +316,7 @@ async function buildZip(items,groups,onp){
  for(const g of groups)for(const x of items.filter(v=>v.g===g)){
   const dir="tep-dinh-kem/"+safe(g)+"/"+safe(x.n)+"/";
   for(const [k,f] of (x.rf||[]).entries()){
-   const r=await fetch("/api/file?id="+encodeURIComponent(f.id),{headers:{Authorization:"Bearer "+me.token}});
+   const r=await (f.url?fetch(f.url):fetch("/api/file?id="+encodeURIComponent(f.id),{headers:{Authorization:"Bearer "+me.token}}));
    if(!r.ok)throw new Error("Không tải được tệp “"+f.name+"”.");
    z.file(dir+String(k+1).padStart(2,"0")+"-"+safe(f.name),await r.blob());onp(++n,tot);
   }
