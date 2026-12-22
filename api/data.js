@@ -64,7 +64,9 @@ module.exports = async (req, res) => {
       if (!rp) return bad("Hãy nhập nội dung báo cáo.");
       if (rl && !/^https?:\/\/\S+$/i.test(rl)) return bad("Link phải bắt đầu bằng http:// hoặc https://");
       const rf = [];
-      for (const f of (Array.isArray(b.files) ? b.files : []).slice(0, 5)) {
+      const fl = Array.isArray(b.files) ? b.files : [];
+      if (fl.length > 50) return bad("Quá nhiều tệp đính kèm.");
+      for (const f of fl) {
         if (typeof f === "string") {
           if (!/^[a-f0-9-]{36}$/.test(f)) continue;
           const m = await rd(["HGET", FM, f]);
